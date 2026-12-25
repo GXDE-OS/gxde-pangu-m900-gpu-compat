@@ -2,31 +2,62 @@
 set -e
 
 # 安装/升级后，把 GXDE Display Manager (gxdm) 登录界面预选的会话设为
-# gxde-wlcom-m900：盘古 M900 设备装完本包后，重启/下次登录界面即默认走
-# /usr/bin/startgxde_wlcom_m900 的 Mali-G52 硬件加速会话。
+# gxde-flakewm-m900：盘古 M900 设备装完本包后，重启/下次登录界面即默认走
+# /usr/bin/startflakewm_m900 的 Mali-G52 硬件加速 flakewm 会话。
 #
-# gxdm 在 /var/lib/gxdm/state.conf 的 [Last] Session= 中保存预选会话，
-# 这里只替换 Session，保留 [Last] User 与 [Greeter] 等原有配置。
-# 用户之后在登录界面手动选择其他会话时，gxdm 仍会按用户选择更新。
+# gxdm 在 /var/lib/gxdm/state.conf 的 [Last] Session= 中保存预选会话。
+# 只迁移「未设置」或「旧默认」：
+#   - 没有 state.conf                                        → 写入 gxde-flakewm-m900
+#   - Session 是 gxde-wlcom-m900 / gxde-wlcom / gxde-flakewm
+#     / deepin / dde                                         → 改成 gxde-flakewm-m900
+#   - 用户已手动选择其他会话（labwc/weston/...）             → 保持不动
 #
-# 仅在 gxdm、会话文件都已安装，且当前运行的是 pangu（M900）内核时生效，
-# 避免把本包误装到其它机器时改坏默认会话。
+# gxdm >= 1.3.8-gxde1 还会按 /var/lib/gxdm/.migrate-to-flakewm 把旧会话迁移
+# 到通用 gxde-flakewm.desktop；这里清掉该标记，避免下一次 gxdm 启动时把
+# M900 专用会话覆盖回不带 Mali 环境的通用会话。
 
 GXDM_STATE=/var/lib/gxdm/state.conf
-GXDM_SESSION=/usr/share/wayland-sessions/gxde-wlcom-m900.desktop
+GXDM_DIR=/var/lib/gxdm
+GXDM_MARKER=$GXDM_DIR/.migrate-to-flakewm
+FLAKEWM_SESSION=/usr/share/wayland-sessions/gxde-flakewm-m900.desktop
+LEGACY_SESSIONS="/usr/share/wayland-sessions/gxde-wlcom-m900.desktop
+/usr/share/wayland-sessions/gxde-wlcom.desktop
+/usr/share/wayland-sessions/gxde-flakewm.desktop
+/usr/share/wayland-sessions/deepin.desktop
+/usr/share/wayland-sessions/dde.desktop"
 
+current_session() {
+    [ -f "$GXDM_STATE" ] || return 0
+    awk '
+        /^[[:space:]]*\[/ {
+            in_last = ($0 ~ /^[[:space:]]*\[Last\][[:space:]]*$/)
+            next
+        }
+        in_last && /^[[:space:]]*Session[[:space:]]*=/ {
+            sub(/^[^=]*=[[:space:]]*/, "", $0)
+            gsub(/[[:space:]]+$/, "", $0)
+            print
+            exit
+        }
+    ' "$GXDM_STATE" 2>/dev/null || true
+}
+
+# 把 state.conf 的 [Last] Session 设为 $FLAKEWM_SESSION，
+# 保留 [Last] User、[Greeter] 等其他配置。
 set_gxdm_default_session() {
     if [ ! -f "$GXDM_STATE" ]; then
         # gxdm 已安装但还没写入过 state.conf：直接创建一个最小配置。
         umask 022
-        printf '[Last]\nSession=%s\n' "$GXDM_SESSION" > "$GXDM_STATE"
+        printf '[Last]\nSession=%s\n' "$FLAKEWM_SESSION" > "$GXDM_STATE"
+        chown root:root "$GXDM_STATE" 2>/dev/null || true
+        chmod 0644 "$GXDM_STATE"
         return
     fi
 
     tmp=$(mktemp /tmp/gxdm-state.XXXXXX)
     trap 'rm -f "$tmp"' HUP INT QUIT TERM EXIT
 
-    awk -v session="$GXDM_SESSION" '
+    awk -v session="$FLAKEWM_SESSION" '
         BEGIN { section = ""; seen_last = 0; replaced = 0 }
         /^[[:space:]]*\[[^]]*\][[:space:]]*$/ {
             if (section == "[Last]" && !replaced)
@@ -65,9 +96,25 @@ set_gxdm_default_session() {
 
 case "$1" in
     configure)
-        if [ -x /usr/bin/gxdm ] && [ -f "$GXDM_SESSION" ] &&
+        # 仅在 gxdm、M900 flakewm 会话文件都已安装，且当前运行的是
+        # pangu（M900）内核时生效，避免误装到其它机器时改坏默认会话。
+        if [ -x /usr/bin/gxdm ] && [ -f "$FLAKEWM_SESSION" ] &&
            uname -r | grep -q pangu; then
-            set_gxdm_default_session
+            rm -f "$GXDM_MARKER"
+            session=$(current_session)
+            case "$session" in
+                "")
+                    set_gxdm_default_session
+                    ;;
+                *)
+                    for legacy in $LEGACY_SESSIONS; do
+                        if [ "$session" = "$legacy" ]; then
+                            set_gxdm_default_session
+                            break
+                        fi
+                    done
+                    ;;
+            esac
         fi
     ;;
 esac

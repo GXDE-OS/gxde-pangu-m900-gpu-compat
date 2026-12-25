@@ -1,3 +1,34 @@
+gxde-pangu-m900-gpu-compat (1.0.1) unstable; urgency=medium
+
+  * Add flakewm support on Pangu M900, following the Kirin 9000c
+    startflakewm_9000c launcher:
+    - new /usr/bin/startflakewm_m900 launcher and
+      /usr/share/wayland-sessions/gxde-flakewm-m900.desktop; gxdm selects
+      it by default on Pangu M900 machines
+    - flakewm session environment: DDE_CURRENT_COMPOSITOR=flakewm,
+      XDG_SESSION_DESKTOP=GXDE, QT_QPA_PLATFORM=wayland, QT_OPENGL=es,
+      TLPM broadcast disabled by default (Mali translucency rendering
+      issues; override with GXDE_M900_TLPM=on|auto|058|059),
+      LIBSEAT_BACKEND=logind
+    - every session start calls top.gxde.Wlcom.Transparency.SetEnabled(false)
+      via D-Bus once flakewm is up, so compositor blur/translucency rendering
+      stays off
+    - force the DRM backend and clear WAYLAND_DISPLAY/WAYLAND_SOCKET/DISPLAY
+      so flakewm's backend autocreate does not pick the nested backend;
+      DISPLAY is set by flakewm once Xwayland is ready
+    - keep the M900 Mali-specific settings: LD_LIBRARY_PATH/LD_PRELOAD for
+      libmali and the compat shim, WLR_XWAYLAND=xwayland-mesa, no
+      WLR_EGL_NO_MODIFIERS/KYWC_EGL_NO_MODIFIERS; fall back to the software
+      flakewm session when /dev/mali0 or the pangu kernel is unavailable
+    - Depends switched from gxde-wlcom to flakewm + gxde-flake-session;
+      startgxde_wlcom_m900 and gxde-wlcom-m900.desktop are kept for legacy
+      gxde-wlcom sessions
+    - postinst migrates unset/legacy gxdm defaults to gxde-flakewm-m900
+      and clears gxdm's .migrate-to-flakewm marker; postrm restores the
+      system default on removal
+
+ -- shenmo <shenmo@spark-app.store>  Fri, 25 Dec 2026 20:00:00 +0800
+
 gxde-pangu-m900-gpu-compat (1.0.0) unstable; urgency=medium
 
   * Initial M900 port: replace the Kirin 9000c (Maleoon 910) hisi

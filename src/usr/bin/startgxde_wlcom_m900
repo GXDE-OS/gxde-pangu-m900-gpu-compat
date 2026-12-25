@@ -6,6 +6,10 @@
 # Started by the gxde-wlcom-m900.desktop wayland-session file.  It can
 # also be run manually from a text VT after `sudo systemctl stop gxdm`.
 #
+# Compat: GXDE's default compositor is now flakewm; new sessions use
+# startflakewm_m900 / gxde-flakewm-m900.desktop from the same package.
+# This script is kept for legacy gxde-wlcom sessions only.
+#
 # Components installed by gxde-pangu-m900-gpu-compat:
 #   server-egl/            libEGL/libgbm/libGLESv2/libwayland-egl
 #                          symlinks to the private libmali.so.0.23.0

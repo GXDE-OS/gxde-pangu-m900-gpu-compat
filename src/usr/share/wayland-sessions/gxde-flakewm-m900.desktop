@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=flakewm (M900 GPU)
+Comment=GXDE desktop on flakewm with Mali-G52 (Pangu M900)
+Exec=/usr/bin/startflakewm_m900
+TryExec=/usr/bin/startflakewm_m900
+Type=Application
+DesktopNames=GXDE

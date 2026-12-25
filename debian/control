@@ -13,7 +13,8 @@ Homepage: https://gitee.com/GXDE-OS/gxde-pangu-m900-gpu-compat
 Package: gxde-pangu-m900-gpu-compat
 Architecture: arm64
 Depends:
- gxde-wlcom,
+ flakewm (>= 3.0.6-gxde5),
+ gxde-flake-session (>= 3.0.6-gxde5),
  xwayland,
  linux-image-5.4.18-hw15-pangu | linux-kernel-pangu-m900-arm64,
  linux-modules-5.4.18-hw15-pangu | linux-kernel-pangu-m900-arm64,
@@ -35,8 +36,12 @@ Description: Mali-G52 (Pangu M900) GPU compatibility layer for GXDE
  driver.
  .
  Provides:
-  - startgxde_wlcom_m900 session launcher and gxde-wlcom-m900.desktop
-    (selected by default in gxdm on Pangu M900 machines)
+  - startflakewm_m900 session launcher and gxde-flakewm-m900.desktop
+    (selected by default in gxdm on Pangu M900 machines); if
+    /usr/bin/startflakewm gains a Pangu kernel check it can jump to
+    startflakewm_m900 as well
+  - startgxde_wlcom_m900 and gxde-wlcom-m900.desktop, kept for legacy
+    gxde-wlcom sessions
   - the vendor libmali.so.0.23.0 in a private directory, with a
     server-egl/ directory exposing libEGL, libgbm, libGLESv2 and
     libwayland-egl to the compositor and the desktop session

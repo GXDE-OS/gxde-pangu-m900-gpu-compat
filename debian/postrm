@@ -1,12 +1,13 @@
 #!/bin/sh
 set -e
 
-# 卸载时如果 gxdm 的默认会话仍指向本包，改回普通的 gxde-wlcom 会话，
-# 避免登录界面预选一个已经不存在的 session 文件。
+# 卸载时如果 gxdm 的默认会话仍指向本包，改回系统默认的 flakewm 会话
+# （没有则退回 gxde-wlcom），避免登录界面预选一个已经不存在的 session 文件。
 
 GXDM_STATE=/var/lib/gxdm/state.conf
-M900_SESSION=/usr/share/wayland-sessions/gxde-wlcom-m900.desktop
-DEFAULT_SESSION=/usr/share/wayland-sessions/gxde-wlcom.desktop
+M900_SESSION=/usr/share/wayland-sessions/gxde-flakewm-m900.desktop
+DEFAULT_SESSION=/usr/share/wayland-sessions/gxde-flakewm.desktop
+[ -f "$DEFAULT_SESSION" ] || DEFAULT_SESSION=/usr/share/wayland-sessions/gxde-wlcom.desktop
 
 case "$1" in
     remove|purge)

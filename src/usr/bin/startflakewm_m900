@@ -1,0 +1,126 @@
+#!/bin/bash
+# ============================================================
+# startflakewm_m900 — Pangu M900 (Mali-G52) 硬件加速
+# GXDE / FlakeWM 会话启动器（盘古 M900 / pangu 内核）。
+#
+# 由 /usr/share/wayland-sessions/gxde-flakewm-m900.desktop 调用；若
+# /usr/bin/startflakewm 加入 pangu 内核检测，也会跳转到本脚本；
+# 也可在文本终端手动执行（先 sudo systemctl stop gxdm）。
+#
+# 组件由 gxde-pangu-m900-gpu-compat 包提供：
+#   - server-egl/            libEGL/libgbm/libGLESv2/libwayland-egl
+#                            指向私有 libmali.so.0.23.0
+#   - libmali_compat_shim.so EGL 1.4/1.5、desktop-GL->ES、GBM modifier 与
+#                            DRM-master-fd 兼容
+#   - xwayland-mesa          Xwayland 用系统 Mesa，避免 Mali ES-only EGL 崩溃
+# ============================================================
+export PATH=$PATH:/sbin
+export XDG_SESSION_TYPE=wayland
+export XDG_SESSION_DESKTOP=GXDE
+export DDE_CURRENT_COMPOSITOR=flakewm
+# === Treeland personalization（TLPM）===
+# M900 的 Mali-G52 栈下 TLPM 的毛玻璃/半透明合成有渲染问题，默认关闭广播，
+# 使用不透明的默认外观（与 9000c 早期 hisi 会话一致）。
+#
+# flakewm 一次只能服务一种 TLPM 线协议布局：它扫描 libdtk6gui / libdtkgui，
+# 只要库还带 treeland_personalization_wallpaper_context_v1（0.5.8 标记）就按
+# 0.5.8 服务；0.5.9 的客户端在 0.5.8 下会起不来（没有壁纸/任务栏 = 黑屏）。
+#
+# 覆盖：GXDE_M900_TLPM=off（默认，关闭半透明/模糊/圆角）
+#                     |auto（按与 flakewm 相同的标记探测，混装时关闭）
+#                     |058|059（强制布局并开启广播）
+#                     |on（开启广播，让 flakewm 自行判断）
+tlpm_layout() {
+    local total=0 with=0 f
+    for f in /usr/lib/libdtk6gui.so.* /usr/lib/*/libdtk6gui.so.* \
+             /usr/lib/libdtkgui.so.* /usr/lib/*/libdtkgui.so.*; do
+        [ -f "$f" ] || continue
+        total=$((total + 1))
+        if grep -aq 'treeland_personalization_wallpaper_context_v1' "$f" 2>/dev/null; then
+            with=$((with + 1))
+        fi
+    done
+    if [ "$total" -eq 0 ]; then echo unknown
+    elif [ "$with" -eq 0 ]; then echo 059
+    elif [ "$with" -eq "$total" ]; then echo 058
+    else echo mixed
+    fi
+}
+case "${GXDE_M900_TLPM:-off}" in
+    058|0.5.8) unset FLAKEWM_DONOT_BROADCAST_TLPM; export FLAKEWM_PERSONALIZATION=058 ;;
+    059|0.5.9) unset FLAKEWM_DONOT_BROADCAST_TLPM; export FLAKEWM_PERSONALIZATION=059 ;;
+    on|probe)  unset FLAKEWM_DONOT_BROADCAST_TLPM ;;
+    auto)      case "$(tlpm_layout)" in
+                   mixed) export FLAKEWM_DONOT_BROADCAST_TLPM=TRUE ;;
+                   *)     unset FLAKEWM_DONOT_BROADCAST_TLPM ;;
+               esac ;;
+    off|0|*)   export FLAKEWM_DONOT_BROADCAST_TLPM=TRUE ;;
+esac
+export KYWC_USE_LAYOUT_MANAGER=1
+# startflakewm 已经导出 wayland；这里兜底从 desktop 文件/TTY 直接启动的情况。
+export QT_QPA_PLATFORM=wayland
+# libmali only implements OpenGL ES; keep Qt from asking for desktop GL.
+export QT_OPENGL=es
+unset DTK2_XWAYLAND
+
+# libseat must use logind, like the stock gxde-flakewm session (gxdm/sddm).
+if [ -z "$LIBSEAT_BACKEND" ] && [ -n "$XDG_SESSION_ID" ] && [ -d /run/systemd/seats ]; then
+    export LIBSEAT_BACKEND=logind
+fi
+
+# === Always disable flakewm blur/translucency on M900 ===
+# The Mali-G52 stack has rendering issues with alpha blending.  Call the
+# compositor's D-Bus method once flakewm registers it; this must be
+# asynchronous because startflakewm_m900 runs before flakewm.
+(
+    command -v busctl >/dev/null 2>&1 || exit 0
+    i=0
+    while [ "$i" -lt 60 ]; do
+        if busctl --user call top.gxde.Wlcom.Transparency \
+            /top/gxde/Wlcom/Transparency \
+            top.gxde.Wlcom.Transparency GetEnabled >/dev/null 2>&1; then
+            busctl --user call top.gxde.Wlcom.Transparency \
+                /top/gxde/Wlcom/Transparency \
+                top.gxde.Wlcom.Transparency SetEnabled b false >/dev/null 2>&1 || true
+            exit 0
+        fi
+        sleep 0.5
+        i=$((i + 1))
+    done
+) &
+
+M900_DIR=/usr/lib/gxde-pangu-m900-gpu-compat
+
+# The vendor driver needs the Pangu kernel's mali_kbase module and its
+# /dev/mali0 node.  If they are missing, fall back to the normal software
+# flakewm session instead of leaving the user with a black screen.
+# Do not call /usr/bin/startflakewm here: a pangu-aware startflakewm would
+# jump back into this script and loop.
+if [ ! -e /dev/mali0 ] || ! uname -r | grep -q pangu ||
+   [ ! -e "$M900_DIR/server-egl/libEGL.so.1" ] ||
+   [ ! -e "$M900_DIR/libmali_compat_shim.so" ]; then
+    echo "startflakewm_m900: Mali driver or pangu kernel not available; falling back to the software flakewm session" >&2
+    unset LD_LIBRARY_PATH LD_PRELOAD QT_OPENGL
+    exec /usr/bin/flakewm -s /usr/bin/startdde "$@"
+fi
+
+# === Mali-G52 hardware acceleration environment ===
+export LD_LIBRARY_PATH=$M900_DIR/server-egl
+export LD_PRELOAD=$M900_DIR/libmali_compat_shim.so
+# flakewm's ky_backend_autocreate() takes the nested wlroots backend path as
+# soon as it sees WAYLAND_DISPLAY/WAYLAND_SOCKET/DISPLAY; force DRM and clear
+# those leftover variables (DISPLAY is set by flakewm once Xwayland is ready).
+unset WAYLAND_DISPLAY WAYLAND_SOCKET DISPLAY
+export WLR_BACKENDS=drm,libinput
+# Xwayland uses the system Mesa stack (software).  The vendor EGL is ES-only
+# and Xwayland/glamor expects a desktop GL implementation.
+export WLR_XWAYLAND=$M900_DIR/xwayland-mesa
+# Do NOT set WLR_EGL_NO_MODIFIERS / KYWC_EGL_NO_MODIFIERS here.  libmali
+# advertises only DRM_FORMAT_MOD_LINEAR and wlcom/flakewm handle that
+# correctly; forcing INVALID breaks Qt/GL clients.
+
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+# Stale X sockets make Xwayland pick :1, which no longer matches DISPLAY.
+rm -f /tmp/.X*-lock /tmp/.X11-unix/X* 2>/dev/null
+
+exec /usr/bin/flakewm -s /usr/bin/startdde "$@"
