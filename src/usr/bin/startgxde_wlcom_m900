@@ -1,0 +1,62 @@
+#!/bin/bash
+# ============================================================
+# startgxde_wlcom_m900 — GXDE Wayland session for the Pangu M900
+# (Mali-G52, ARM Bifrost r35p0) with the vendor libmali userspace.
+#
+# Started by the gxde-wlcom-m900.desktop wayland-session file.  It can
+# also be run manually from a text VT after `sudo systemctl stop gxdm`.
+#
+# Components installed by gxde-pangu-m900-gpu-compat:
+#   server-egl/            libEGL/libgbm/libGLESv2/libwayland-egl
+#                          symlinks to the private libmali.so.0.23.0
+#   libmali_compat_shim.so EGL 1.4/1.5, desktop-GL->ES, GBM modifier and
+#                          DRM-master-fd compatibility for wlcom and Qt
+#   xwayland-mesa          Xwayland on system Mesa (software), avoiding
+#                          the ES-only vendor EGL
+# ============================================================
+export PATH=$PATH:/sbin
+export XDG_SESSION_TYPE=wayland
+export XDG_SESSION_DESKTOP=Deepin
+export DDE_CURRENT_COMPOSITOR=GXWM
+export KYWC_USE_LAYOUT_MANAGER=1
+export QT_QPA_PLATFORM=wayland
+# libmali only implements OpenGL ES; keep Qt from asking for desktop GL.
+export QT_OPENGL=es
+unset DTK2_XWAYLAND
+
+# libseat must use logind, like the stock gxde-wlcom session (gxdm/sddm).
+if [ -z "$LIBSEAT_BACKEND" ] && [ -n "$XDG_SESSION_ID" ] && [ -d /run/systemd/seats ]; then
+    export LIBSEAT_BACKEND=logind
+fi
+
+M900_DIR=/usr/lib/gxde-pangu-m900-gpu-compat
+
+# The vendor driver needs the Pangu kernel's mali_kbase module and its
+# /dev/mali0 node.  If they are missing, fall back to the normal software
+# session instead of leaving the user with a black screen.
+if [ ! -e /dev/mali0 ] || ! uname -r | grep -q pangu ||
+   [ ! -e "$M900_DIR/server-egl/libEGL.so.1" ] ||
+   [ ! -e "$M900_DIR/libmali_compat_shim.so" ]; then
+    echo "startgxde_wlcom_m900: Mali driver or pangu kernel not available; falling back to the software session" >&2
+    exec /usr/bin/startgxde_wlcom "$@"
+fi
+
+# === Mali-G52 hardware acceleration environment ===
+export LD_LIBRARY_PATH=$M900_DIR/server-egl
+export LD_PRELOAD=$M900_DIR/libmali_compat_shim.so
+# Force the DRM backend; WAYLAND_DISPLAY/DISPLAY would make wlroots pick the
+# nested backend instead.
+export WLR_BACKENDS=drm,libinput
+# Xwayland uses the system Mesa stack (software).  The vendor EGL is ES-only
+# and Xwayland/glamor expects a desktop GL implementation.
+export WLR_XWAYLAND=$M900_DIR/xwayland-mesa
+# Do NOT set WLR_EGL_NO_MODIFIERS / KYWC_EGL_NO_MODIFIERS here.  libmali
+# advertises only DRM_FORMAT_MOD_LINEAR and wlcom handles that correctly;
+# forcing INVALID breaks Qt/GL clients.
+
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+# Stale X sockets make Xwayland pick :1, which no longer matches DISPLAY.
+rm -f /tmp/.X*-lock /tmp/.X11-unix/X* 2>/dev/null
+export DISPLAY=:0
+
+exec /usr/bin/gxde-wlcom -s /usr/bin/startdde "$@"

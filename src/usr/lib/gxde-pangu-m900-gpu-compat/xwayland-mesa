@@ -1,0 +1,12 @@
+#!/bin/bash
+# Xwayland wrapper: strip the vendor Mali environment and run Xwayland on
+# the system Mesa stack (llvmpipe).  The Mali EGL is OpenGL ES only while
+# Xwayland/glamor expects desktop GL, and Mali GBM cannot allocate buffers
+# from a non-master DRM fd.  Vulkan is disabled so Mesa does not try Zink
+# against the Mali ICD either.
+unset LD_PRELOAD
+unset LD_LIBRARY_PATH
+export LIBGL_ALWAYS_SOFTWARE=1
+export VK_ICD_FILENAMES=/dev/null
+export VK_DRIVER_FILES=/dev/null
+exec /usr/bin/Xwayland "$@"

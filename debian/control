@@ -1,48 +1,50 @@
-Source: gxde-hisi-9000c-gpu-compat
+Source: gxde-pangu-m900-gpu-compat
 Section: utils
 Priority: optional
 Maintainer: shenmo <jifengshenmo@outlook.com>
 Rules-Requires-Root: no
 Build-Depends:
  debhelper-compat (= 13),
- gcc
+ gcc,
+ gcc-aarch64-linux-gnu [amd64],
 Standards-Version: 4.6.2
-Homepage: https://gitee.com/GXDE-OS
+Homepage: https://gitee.com/GXDE-OS/gxde-pangu-m900-gpu-compat
 
-Package: gxde-hisi-9000c-gpu-compat
+Package: gxde-pangu-m900-gpu-compat
 Architecture: arm64
 Depends:
- gxde-wlcom (>= 2.1.6-gxde5),
- gxde-hisi-9000c-audio-compat,
- hw-maleoon-910,
+ gxde-wlcom,
+ xwayland,
+ linux-image-5.4.18-hw15-pangu | linux-kernel-pangu-m900-arm64,
+ linux-modules-5.4.18-hw15-pangu | linux-kernel-pangu-m900-arm64,
+ libc6 (>= 2.27),
+ libstdc++6,
+ libgcc-s1,
+ libdrm2,
  libwayland-client0,
- libwayland-cursor0,
- libffi6,
- libgl4es,
- linux-image-5.10.97-38-9000c,
- linux-headers-5.10.97-38-9000c,
- linux-modules-5.10.97-38-9000c,
- hw-audio,
- hw-govconfig,
- hw-gpuinfo,
- hw-k-video,
- hw-osal,
- hw-ppts,
- hw-px-conn,
- hw-usbhub-reset,
- hw-version,
-Description: HiSilicon (Kirin 9000c) GPU compatibility layer for GXDE
- Enables hardware-accelerated (Maleoon 910) GXDE desktop on HiSilicon
- Kirin 9000c machines running the Kylin 5.10.97-38-9000c kernel.
+ libwayland-server0,
+ libvulkan1,
+ ocl-icd-libopencl1,
+ ${misc:Depends}
+Conflicts:
+ gxde-hisi-9000c-gpu-compat
+Description: Mali-G52 (Pangu M900) GPU compatibility layer for GXDE
+ Enables the hardware-accelerated GXDE Wayland desktop on the Pangu M900
+ SoC (ARM Mali-G52, Bifrost r35p0) with the vendor libmali userspace from
+ the UOS M900 image and the Kylin 5.4.18-hw15-pangu mali_kbase kernel
+ driver.
  .
  Provides:
-  - startgxde_wlcom_9000c session launcher (hisi EGL/gbm/GLESv2),
-    auto-invoked by gxde-wlcom (>= 2.1.6-gxde5) when the kirin 9000c
-    kernel is detected
-  - UOS libwayland 1.21 client/cursor libraries (the hisi driver was
-    built against them; Debian's 1.23 lacks wl_proxy_ref & co.)
-  - libhisi_gbm_shim.so LD_PRELOAD shim (eglGetPlatformDisplay for Qt,
-    gbm_bo_create_with_modifiers2/gbm_bo_get_fd_for_plane for Xwayland,
-    and a corrected wl_surface_interface fixing Qt6 "no event 2")
-  - xwayland-mesa wrapper so Xwayland uses Mesa instead of the hisi GL
+  - startgxde_wlcom_m900 session launcher and gxde-wlcom-m900.desktop
+    (selected by default in gxdm on Pangu M900 machines)
+  - the vendor libmali.so.0.23.0 in a private directory, with a
+    server-egl/ directory exposing libEGL, libgbm, libGLESv2 and
+    libwayland-egl to the compositor and the desktop session
+  - libmali_compat_shim.so (LD_PRELOAD): EGL 1.5 entry points and
+    desktop-GL-to-ES translation for Qt5/Qt6, GBM modifier ordering,
+    and the DRM-master-fd redirect Mali GBM needs for PRIME import
+  - Vulkan and OpenCL ICD files for the Mali-G52
+  - xwayland-mesa wrapper so Xwayland runs on the system Mesa stack
  .
+ This package is for Pangu M900 only. It does not work on Kirin 9000c
+ (Maleoon 910) and conflicts with gxde-hisi-9000c-gpu-compat.

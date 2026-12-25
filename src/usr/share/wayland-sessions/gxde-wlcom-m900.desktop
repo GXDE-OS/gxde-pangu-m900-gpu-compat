@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=gxde-wlcom (M900 GPU)
+Comment=GXDE desktop on the Kylin Wayland Compositor with Mali-G52 (Pangu M900)
+Exec=/usr/bin/startgxde_wlcom_m900
+TryExec=/usr/bin/startgxde_wlcom_m900
+Type=Application
+DesktopNames=GXDE

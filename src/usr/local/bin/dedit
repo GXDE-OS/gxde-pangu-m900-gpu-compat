@@ -1,4 +1,6 @@
 #!/bin/bash
+# dedit 启动劫持（gxde-pangu-m900-gpu-compat）：剥离 Mali 环境，
+# 让编辑器使用系统 Mesa，避免桌面 GL 与 ES-only 驱动的兼容问题。
 unset LD_PRELOAD
 unset LD_LIBRARY_PATH
 exec /usr/bin/$(basename $0) "$@"

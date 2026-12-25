@@ -1,0 +1,19 @@
+#!/bin/sh
+set -e
+
+# 卸载时如果 gxdm 的默认会话仍指向本包，改回普通的 gxde-wlcom 会话，
+# 避免登录界面预选一个已经不存在的 session 文件。
+
+GXDM_STATE=/var/lib/gxdm/state.conf
+M900_SESSION=/usr/share/wayland-sessions/gxde-wlcom-m900.desktop
+DEFAULT_SESSION=/usr/share/wayland-sessions/gxde-wlcom.desktop
+
+case "$1" in
+    remove|purge)
+        if [ -f "$GXDM_STATE" ]; then
+            sed -i "s|^Session=$M900_SESSION$|Session=$DEFAULT_SESSION|" "$GXDM_STATE"
+        fi
+    ;;
+esac
+
+exit 0

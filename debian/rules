@@ -1,25 +1,40 @@
 #!/usr/bin/make -f
 
+DEB_HOST_GNU_TYPE ?= $(shell dpkg-architecture -qDEB_HOST_GNU_TYPE)
+DEB_BUILD_GNU_TYPE ?= $(shell dpkg-architecture -qDEB_BUILD_GNU_TYPE)
+
+# On an arm64 machine use the native compiler; when cross-building the
+# arm64 package on amd64 use the Debian cross toolchain.
+SHIM_CC := gcc
+ifneq ($(DEB_HOST_GNU_TYPE),$(DEB_BUILD_GNU_TYPE))
+SHIM_CC := $(DEB_HOST_GNU_TYPE)-gcc
+endif
+
 %:
 	dh $@
 
-# 编译 LD_PRELOAD 兼容 shim（eglGetPlatformDisplay / gbm_* / 修正 wl_surface_interface）
+# Build the LD_PRELOAD compatibility shim (EGL/GBM/DRM shims for libmali).
 override_dh_auto_build:
-	gcc -O2 -shared -fPIC \
-	    -o src/usr/lib/gxde-hisi-9000c-gpu-compat/libhisi_gbm_shim.so \
-	    src/usr/lib/gxde-hisi-9000c-gpu-compat/hisi_gbm_shim.c -ldl
+	$(SHIM_CC) -O2 -shared -fPIC -Wall -Wextra \
+	    -o src/usr/lib/gxde-pangu-m900-gpu-compat/libmali_compat_shim.so \
+	    src/usr/lib/gxde-pangu-m900-gpu-compat/mali_compat_shim.c -ldl
 
-# 重新构建前清理生成的 .so，避免陈旧产物
 override_dh_clean:
-	rm -f src/usr/lib/gxde-hisi-9000c-gpu-compat/libhisi_gbm_shim.so
+	rm -f src/usr/lib/gxde-pangu-m900-gpu-compat/libmali_compat_shim.so
 	dh_clean
 
-# 按需求将启动劫持脚本直接装入 /usr/local/bin（dh_usrlocal 只支持整目录树，
-# 不支持 /usr/local/bin 下的单个文件，故跳过；文件由 dpkg 直接管理）
+# /usr/local/bin app wrappers are packaged directly by dpkg.
 override_dh_usrlocal:
 	@true
 
+# The vendor libmali blob and the cross-compiled shim have no dpkg shlibs
+# metadata, and the blob is already stripped.  Dependencies are declared
+# explicitly in debian/control.
 override_dh_shlibdeps:
-	dh_shlibdeps --exclude=libwayland-client.so.0.21.0 \
-		--exclude=libhisi_gbm_shim.so \
-		--exclude=libwayland-cursor.so.0.21.0 
+	@true
+override_dh_strip:
+	@true
+override_dh_makeshlibs:
+	@true
+override_dh_dwz:
+	@true

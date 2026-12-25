@@ -2,15 +2,18 @@
 set -e
 
 # 安装/升级后，把 GXDE Display Manager (gxdm) 登录界面预选的会话设为
-# gxde-wlcom：麒麟 9000c 设备装完本包后，重启/下次登录界面即默认走
-# /usr/bin/startgxde_wlcom_9000c 的 hisi 硬件加速会话。
+# gxde-wlcom-m900：盘古 M900 设备装完本包后，重启/下次登录界面即默认走
+# /usr/bin/startgxde_wlcom_m900 的 Mali-G52 硬件加速会话。
 #
 # gxdm 在 /var/lib/gxdm/state.conf 的 [Last] Session= 中保存预选会话，
 # 这里只替换 Session，保留 [Last] User 与 [Greeter] 等原有配置。
 # 用户之后在登录界面手动选择其他会话时，gxdm 仍会按用户选择更新。
+#
+# 仅在 gxdm、会话文件都已安装，且当前运行的是 pangu（M900）内核时生效，
+# 避免把本包误装到其它机器时改坏默认会话。
 
 GXDM_STATE=/var/lib/gxdm/state.conf
-GXDM_SESSION=/usr/share/wayland-sessions/gxde-wlcom.desktop
+GXDM_SESSION=/usr/share/wayland-sessions/gxde-wlcom-m900.desktop
 
 set_gxdm_default_session() {
     if [ ! -f "$GXDM_STATE" ]; then
@@ -62,8 +65,8 @@ set_gxdm_default_session() {
 
 case "$1" in
     configure)
-        # 仅在 gxdm 与 gxde-wlcom 会话文件都已安装时配置。
-        if [ -x /usr/bin/gxdm ] && [ -f "$GXDM_SESSION" ]; then
+        if [ -x /usr/bin/gxdm ] && [ -f "$GXDM_SESSION" ] &&
+           uname -r | grep -q pangu; then
             set_gxdm_default_session
         fi
     ;;

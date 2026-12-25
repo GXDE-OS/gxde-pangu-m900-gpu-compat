@@ -1,11 +1,16 @@
 # === 构建产物 ===
 debian/.debhelper/
-debian/gxde-hisi-9000c-gpu-compat/
-debian/gxde-hisi-9000c-gpu-compat.substvars
+debian/gxde-pangu-m900-gpu-compat/
+debian/gxde-pangu-m900-gpu-compat.substvars
 debian/debhelper-build-stamp
 debian/files
 debian/*.debhelper.log
-src/usr/lib/gxde-hisi-9000c-gpu-compat/libhisi_gbm_shim.so
+src/usr/lib/gxde-pangu-m900-gpu-compat/libmali_compat_shim.so
 *.deb
 *.buildinfo
 *.changes
+
+# === 本地调试/参考目录 ===
+.m900ref/
+.m900udev/
+.probe/

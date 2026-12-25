@@ -1,83 +1,35 @@
-gxde-hisi-9000c-gpu-compat (1.0.13) unstable; urgency=medium
+gxde-pangu-m900-gpu-compat (1.0.0) unstable; urgency=medium
 
-  * 新增 /usr/local/bin/firefox 启动劫持：只 unset LD_LIBRARY_PATH、
-    保留 libhisi_gbm_shim.so 的 LD_PRELOAD，让 Firefox 的
-    libEGL/libGLES 回落到系统 Mesa；修复 hisi 会话中网页 WebGL
-    上下文创建失败（libGFX_hisi 无法 eglBindAPI(EGL_OPENGL_API)，
-    Firefox 报 FEATURE_FAILURE_EGL / WebGL 内容不显示）的问题。
+  * Initial M900 port: replace the Kirin 9000c (Maleoon 910) hisi
+    libGFX_hisi/libhvgr stack with the Pangu M900 Mali-G52 (Bifrost
+    r35p0) vendor userspace from the UOS M900 image (libmali.so.0.23.0).
+  * New /usr/bin/startgxde_wlcom_m900 launcher and
+    /usr/share/wayland-sessions/gxde-wlcom-m900.desktop session; gxdm
+    selects it by default on Pangu M900 machines.  Falls back to the
+    normal software session when /dev/mali0 or the pangu kernel is not
+    available.
+  * New libmali_compat_shim.so LD_PRELOAD shim:
+    - redirect drmGetRenderDeviceNameFromFd to /proc/self/fd/<master>
+      so Mali GBM's dmabuf PRIME import is allowed by the huanglong DRM
+      driver;
+    - provide eglGetPlatformDisplay and eglCreatePlatformWindowSurface
+      (EGL 1.5 names missing from the EGL 1.4 vendor blob, needed by
+      Qt5/Qt6 Wayland EGL clients);
+    - translate desktop-OpenGL config/context requests to OpenGL ES,
+      fixing Qt6/QtQuick apps (gxde-lock-neo, desktop panel, portal);
+    - reorder Mali GBM modifier lists ({LINEAR,INVALID}) and replace
+      {INVALID} with {LINEAR} except for 1x1 Chromium probes;
+    - retry gbm_bo_create without GBM_BO_USE_LINEAR on failure.
+  * Private libmali install with a server-egl/ symlink directory; no
+    system libEGL/libGBM replacement, so Mesa apps keep working.
+  * Vulkan (mali_icd.aarch64.json) and OpenCL (mali_OpenCL.icd) ICDs.
+  * xwayland-mesa wrapper keeps Xwayland on the system Mesa stack and
+    disables the Mali Vulkan ICD for it.
+  * Rewritten /usr/local/bin app wrappers (firefox, gxde-movie, obs,
+    dedit, gxde-editor) strip the Mali environment for applications
+    that need desktop OpenGL.
+  * Drops the 9000c-only pieces: libwayland 1.21 libraries, the hisi
+    wl_surface_interface hack, WLR_EGL_NO_MODIFIERS, hw-maleoon-910 and
+    the 5.10.97-38-9000c kernel dependencies.
 
- -- shenmo <shenmo@spark-app.store>  Sat, 29 Aug 2026 11:55:00 +0800
-
-gxde-hisi-9000c-gpu-compat (1.0.12) unstable; urgency=medium
-
-  * postinst: 安装/升级时把 GXDE Display Manager (gxdm) 的预选登录会话
-    改为 gxde-wlcom（更新 /var/lib/gxdm/state.conf 的 [Last] Session，
-    保留 Last User 与 Greeter 配置），让 9000c 设备装完本包后登录界面
-    默认走 /usr/bin/startgxde_wlcom_9000c 硬件加速会话。
-
- -- shenmo <shenmo@spark-app.store>  Thu, 27 Aug 2026 20:00:00 +0800
-
-gxde-hisi-9000c-gpu-compat (1.0.11) unstable; urgency=medium
-
-  * Depends 新增 gxde-hisi-9000c-audio-compat，让 9000c 机型自动安装
-    声卡 I2S DAC 通路修复与 PipeWire 960/960 防爆音兼容包。
-
- -- shenmo <shenmo@spark-app.store>  Tue, 25 Aug 2026 22:30:00 +0800
-
-gxde-hisi-9000c-gpu-compat (1.0.10) unstable; urgency=medium
-
-  * shim: 1x1 gbm 探针不再把仅 {INVALID} 的 modifier 列表改写为
-    {LINEAR}，避免 Chromium/Electron GPU 进程的 dmabuf 探针拿到
-    modifier=0 的 BO 后反复触发 gbm_bo_import 失败，修复 clash-party
-    不加 --disable-gpu 时刷屏 "modifier is 0" 且图形界面打不开的问题
-    （保持 wlcom 截屏/捕获路径的 modifier 修正不变）
-
- -- shenmo <shenmo@spark-app.store>  Tue, 25 Aug 2026 20:20:00 +0800
-
-gxde-hisi-9000c-gpu-compat (1.0.9) unstable; urgency=medium
-
-  * 新增 /usr/local/bin/obs 启动劫持：剥离 LD_PRELOAD /
-    LD_LIBRARY_PATH 并禁用 Vulkan ICD（VK_ICD_FILENAMES=VK_DRIVER_FILES=
-    /dev/null），修复 OBS 在 hisi 会话中打不开的问题（OBS 需要桌面
-    OpenGL 3.3，而 hisi libEGL 只支持 OpenGL ES，eglBindAPI(EGL_OPENGL_API)
-    失败导致视频初始化失败）
-  * Add Dedit GXDE Editor
-  * Add hw-audio dependencies
-
- -- shenmo <shenmo@spark-app.store>  Sat, 15 Aug 2026 21:20:00 +0800
-
-gxde-hisi-9000c-gpu-compat (1.0.6) unstable; urgency=medium
-
-  * shim 新增 gbm_bo_create_with_modifiers / gbm_bo_create_with_modifiers2
-    拦截：修正 Kirin 9000c (Maleoon 910) gbm 在 modifier 列表
-    {INVALID, LINEAR}（INVALID 在前）时返回损坏双平面 BO（modifier=INVALID、
-    stride=0、dmabuf 导出失败）的问题；LINEAR 提前、仅 {INVALID} 改写为
-    {LINEAR}。修复 wlcom 截图录屏捕获缓冲分配失败（"failed to create wlr
-    buffer" / "gbm_bo_get_fd_for_plane failed"）及随后 capture.c
-    use-after-free 导致的合成器崩溃（配合 gxde-wlcom 同步修复）。
-
- -- shenmo <shenmo@spark-app.store>  Fri, 14 Aug 2026 22:45:00 +0800
-
-gxde-hisi-9000c-gpu-compat (1.0.5) unstable; urgency=medium
-
-  * 新增 /usr/local/bin/gxde-movie 启动劫持：剥离 LD_PRELOAD /
-    LD_LIBRARY_PATH 并禁用 Vulkan ICD（VK_ICD_FILENAMES=VK_DRIVER_FILES=
-    /dev/null），修复 gxde-movie 在 hisi 会话中打开视频崩溃的问题
-    （mpv hwdec 探测加载 libhvgr 触发段错误）
-  * shim 新增 wl_display_create_queue_with_name（wayland 1.23 API，
-    UOS 1.21 缺失）：修复 Mesa libEGL_mesa / libvulkan_lvp 在
-    UOS 1.21 环境下的 symbol lookup error（vulkaninfo 可正常跑）
-  * dh_shlibdeps排除libwayland-cursor.so.0.21.0、libhisi_gbm_shim.so、
-    libwayland-client.so.0.21.0
-
- -- shenmo <shenmo@spark-app.store>  Mon, 10 Aug 2026 21:00:00 +0800
-
-gxde-hisi-9000c-gpu-compat (1.0.0) unstable; urgency=medium
-
-  * Initial release: hisi GPU (Maleoon 910) compatibility layer for GXDE
-    on HiSilicon Kirin 9000c with the Kylin 5.10.97-38-9000c kernel.
-    Includes the startgxde_wlcom_9000c hisi EGL/gbm session launcher,
-    UOS libwayland 1.21, the LD_PRELOAD compat shim and the
-    xwayland-mesa wrapper.
-
- -- shenmo <shenmo@spark-app.store>  Sat, 09 Aug 2026 18:30:00 +0800
+ -- shenmo <shenmo@spark-app.store>  Fri, 27 Nov 2026 18:00:00 +0800
