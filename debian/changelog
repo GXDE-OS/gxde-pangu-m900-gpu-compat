@@ -1,4 +1,4 @@
-gxde-pangu-m900-gpu-compat (1.0.1) unstable; urgency=medium
+gxde-pangu-m900-gpu-compat (1.0.1) UNRELEASED; urgency=medium
 
   * Add flakewm support on Pangu M900, following the Kirin 9000c
     startflakewm_9000c launcher:
@@ -27,40 +27,5 @@ gxde-pangu-m900-gpu-compat (1.0.1) unstable; urgency=medium
       and clears gxdm's .migrate-to-flakewm marker; postrm restores the
       system default on removal
 
- -- shenmo <shenmo@spark-app.store>  Fri, 25 Dec 2026 20:00:00 +0800
+ -- gfdgd_xi <3025613752@qq.com>  Fri, 25 Dec 2026 22:24:37 +0800
 
-gxde-pangu-m900-gpu-compat (1.0.0) unstable; urgency=medium
-
-  * Initial M900 port: replace the Kirin 9000c (Maleoon 910) hisi
-    libGFX_hisi/libhvgr stack with the Pangu M900 Mali-G52 (Bifrost
-    r35p0) vendor userspace from the UOS M900 image (libmali.so.0.23.0).
-  * New /usr/bin/startgxde_wlcom_m900 launcher and
-    /usr/share/wayland-sessions/gxde-wlcom-m900.desktop session; gxdm
-    selects it by default on Pangu M900 machines.  Falls back to the
-    normal software session when /dev/mali0 or the pangu kernel is not
-    available.
-  * New libmali_compat_shim.so LD_PRELOAD shim:
-    - redirect drmGetRenderDeviceNameFromFd to /proc/self/fd/<master>
-      so Mali GBM's dmabuf PRIME import is allowed by the huanglong DRM
-      driver;
-    - provide eglGetPlatformDisplay and eglCreatePlatformWindowSurface
-      (EGL 1.5 names missing from the EGL 1.4 vendor blob, needed by
-      Qt5/Qt6 Wayland EGL clients);
-    - translate desktop-OpenGL config/context requests to OpenGL ES,
-      fixing Qt6/QtQuick apps (gxde-lock-neo, desktop panel, portal);
-    - reorder Mali GBM modifier lists ({LINEAR,INVALID}) and replace
-      {INVALID} with {LINEAR} except for 1x1 Chromium probes;
-    - retry gbm_bo_create without GBM_BO_USE_LINEAR on failure.
-  * Private libmali install with a server-egl/ symlink directory; no
-    system libEGL/libGBM replacement, so Mesa apps keep working.
-  * Vulkan (mali_icd.aarch64.json) and OpenCL (mali_OpenCL.icd) ICDs.
-  * xwayland-mesa wrapper keeps Xwayland on the system Mesa stack and
-    disables the Mali Vulkan ICD for it.
-  * Rewritten /usr/local/bin app wrappers (firefox, gxde-movie, obs,
-    dedit, gxde-editor) strip the Mali environment for applications
-    that need desktop OpenGL.
-  * Drops the 9000c-only pieces: libwayland 1.21 libraries, the hisi
-    wl_surface_interface hack, WLR_EGL_NO_MODIFIERS, hw-maleoon-910 and
-    the 5.10.97-38-9000c kernel dependencies.
-
- -- shenmo <shenmo@spark-app.store>  Fri, 27 Nov 2026 18:00:00 +0800
