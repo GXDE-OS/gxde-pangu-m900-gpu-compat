@@ -1,3 +1,26 @@
+gxde-pangu-m900-gpu-compat (1.1.0) UNRELEASED; urgency=medium
+
+  * Port the 1.1.0 shim hardening and engineering work from
+    gxde-hisi-9000c-gpu-compat, adapted to the Pangu M900 Mali-G52 stack:
+    - shim: fix gbm_bo_create_with_modifiers2 ABI (flags is the LAST
+      argument, matching <gbm.h>); add gbm_bo_get_fd_for_plane,
+      gbm_bo_get_bpp, gbm_format_get_name and
+      gbm_device_get_format_modifier_plane_count
+    - shim: add EGL 1.5 platform surface/pixmap, Image and sync entry
+      points, EGLAttrib -> EGLint conversion, and eglGetProcAddress
+      interposition so clients resolving 1.5 names via GPA work
+    - shim: reject X11/XCB displays only when the real EGL provider is
+      libmali; call the real eglChooseConfig/eglCreateContext first and
+      fall back to ES2 only under libmali, refusing explicit desktop GL
+      profiles instead of faking them
+    - shim: gate all fallbacks on MALI_SHIM_DEBUG (silent by default)
+    - engineering: top-level Makefile with hardened flags and make check;
+      shim-selftest.sh, wayland-globals, audit-symbols.sh and the read-only
+      gxde-pangu-m900-verify session checker; CI push/PR checks and arm64
+      tag build; debian/clean and lintian overrides; README and docs
+
+ -- gfdgd_xi <3025613752@qq.com>  Sat, 26 Dec 2026 12:00:00 +0800
+
 gxde-pangu-m900-gpu-compat (1.0.1) UNRELEASED; urgency=medium
 
   * Add flakewm support on Pangu M900, following the Kirin 9000c

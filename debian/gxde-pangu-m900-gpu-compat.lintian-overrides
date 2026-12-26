@@ -1,0 +1,11 @@
+# /usr/local/bin 下的应用启动劫持是本包的有意设计（见 README 与
+# docs/maintenance.md）；dpkg 直接管理这些文件。
+gxde-pangu-m900-gpu-compat binary: dir-in-usr-local [usr/local/bin/]
+gxde-pangu-m900-gpu-compat binary: file-in-usr-local [usr/local/bin/dedit]
+gxde-pangu-m900-gpu-compat binary: file-in-usr-local [usr/local/bin/gxde-editor]
+gxde-pangu-m900-gpu-compat binary: file-in-usr-local [usr/local/bin/gxde-movie]
+gxde-pangu-m900-gpu-compat binary: file-in-usr-local [usr/local/bin/obs]
+gxde-pangu-m900-gpu-compat binary: file-in-unusual-dir [usr/local/bin/dedit]
+gxde-pangu-m900-gpu-compat binary: file-in-unusual-dir [usr/local/bin/gxde-editor]
+gxde-pangu-m900-gpu-compat binary: file-in-unusual-dir [usr/local/bin/gxde-movie]
+gxde-pangu-m900-gpu-compat binary: file-in-unusual-dir [usr/local/bin/obs]

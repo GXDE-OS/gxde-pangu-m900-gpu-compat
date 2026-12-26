@@ -5,23 +5,30 @@ DEB_BUILD_GNU_TYPE ?= $(shell dpkg-architecture -qDEB_BUILD_GNU_TYPE)
 
 # On an arm64 machine use the native compiler; when cross-building the
 # arm64 package on amd64 use the Debian cross toolchain.
-SHIM_CC := gcc
 ifneq ($(DEB_HOST_GNU_TYPE),$(DEB_BUILD_GNU_TYPE))
-SHIM_CC := $(DEB_HOST_GNU_TYPE)-gcc
+export CC := $(DEB_HOST_GNU_TYPE)-gcc
 endif
 
 %:
 	dh $@
 
-# Build the LD_PRELOAD compatibility shim (EGL/GBM/DRM shims for libmali).
+# Build the LD_PRELOAD shim and wayland-globals (see top-level Makefile).
 override_dh_auto_build:
-	$(SHIM_CC) -O2 -shared -fPIC -Wall -Wextra \
-	    -o src/usr/lib/gxde-pangu-m900-gpu-compat/libmali_compat_shim.so \
-	    src/usr/lib/gxde-pangu-m900-gpu-compat/mali_compat_shim.c -ldl
+	$(MAKE) all
 
-override_dh_clean:
-	rm -f src/usr/lib/gxde-pangu-m900-gpu-compat/libmali_compat_shim.so
-	dh_clean
+# Static symbol self-test + GPU-free gbm_format_get_name smoke test.
+override_dh_auto_test:
+	$(MAKE) check
+
+override_dh_auto_clean:
+	$(MAKE) clean
+
+override_dh_install:
+	dh_install
+	if [ -f build/wayland-globals ]; then \
+		install -m 0755 build/wayland-globals \
+			debian/gxde-pangu-m900-gpu-compat/usr/lib/gxde-pangu-m900-gpu-compat/; \
+	fi
 
 # /usr/local/bin app wrappers are packaged directly by dpkg.
 override_dh_usrlocal:

@@ -1,4 +1,5 @@
 # === 构建产物 ===
+build/
 debian/.debhelper/
 debian/gxde-pangu-m900-gpu-compat/
 debian/gxde-pangu-m900-gpu-compat.substvars

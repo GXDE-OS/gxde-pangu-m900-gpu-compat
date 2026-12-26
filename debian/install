@@ -1,2 +1,3 @@
 src/usr/* usr
 src/etc/* etc
+tools/verify-session.sh usr/lib/gxde-pangu-m900-gpu-compat/

@@ -7,6 +7,7 @@ Build-Depends:
  debhelper-compat (= 13),
  gcc,
  gcc-aarch64-linux-gnu [amd64],
+ libwayland-dev,
 Standards-Version: 4.6.2
 Homepage: https://gitee.com/GXDE-OS/gxde-pangu-m900-gpu-compat
 
@@ -45,9 +46,13 @@ Description: Mali-G52 (Pangu M900) GPU compatibility layer for GXDE
   - the vendor libmali.so.0.23.0 in a private directory, with a
     server-egl/ directory exposing libEGL, libgbm, libGLESv2 and
     libwayland-egl to the compositor and the desktop session
-  - libmali_compat_shim.so (LD_PRELOAD): EGL 1.5 entry points and
-    desktop-GL-to-ES translation for Qt5/Qt6, GBM modifier ordering,
-    and the DRM-master-fd redirect Mali GBM needs for PRIME import
+  - libmali_compat_shim.so (LD_PRELOAD): EGL 1.5 platform/Image/Sync
+    entry points, eglGetProcAddress interposition, X11/XCB display
+    rejection, desktop-GL-to-ES translation for Qt5/Qt6, modern GBM
+    helpers and modifier ordering, and the DRM-master-fd redirect Mali
+    GBM needs for PRIME import
+  - gxde-pangu-m900-verify, a read-only session checker, plus
+    wayland-globals and tools/audit-symbols.sh for symbol gap audits
   - Vulkan and OpenCL ICD files for the Mali-G52
   - xwayland-mesa wrapper so Xwayland runs on the system Mesa stack
  .

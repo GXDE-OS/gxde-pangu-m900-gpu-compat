@@ -1,0 +1,3 @@
+#!/bin/sh
+# M900 会话自检入口；真正实现随包安装在 lib 目录（和 wayland-globals 放一起）。
+exec /usr/lib/gxde-pangu-m900-gpu-compat/verify-session.sh "$@"
